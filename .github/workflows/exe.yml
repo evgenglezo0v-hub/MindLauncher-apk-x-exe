@@ -1,0 +1,20 @@
+name: MindLauncher EXE
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  exe:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Распаковка
+        run: |
+          $zip = Get-ChildItem MindLauncher-Rust*.zip | Where-Object Name -notmatch 'Android' | Select-Object -First 1
+          Expand-Archive $zip.FullName -DestinationPath rs
+      - name: Сборка
+        working-directory: rs
+        run: cargo build --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MindLauncher-exe
+          path: rs/target/release/mindlauncher.exe
