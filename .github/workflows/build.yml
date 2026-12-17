@@ -1,0 +1,27 @@
+name: MindLauncher APK
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: MojoLauncher/MojoLauncher
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Название
+        run: |
+          grep -rl 'name="app_name"' app_pojavlauncher/src/main/res | xargs -r sed -i 's|\(name="app_name"[^>]*>\)[^<]*<|\1MindLauncher<|'
+      - name: Сборка
+        run: |
+          chmod +x gradlew
+          ./gradlew :app_pojavlauncher:assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MindLauncher
+          path: app_pojavlauncher/build/outputs/apk/debug/*.apk
