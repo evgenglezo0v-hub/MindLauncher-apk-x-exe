@@ -10,13 +10,37 @@ jobs:
         with:
           repository: MojoLauncher/MojoLauncher
           submodules: recursive
+      - uses: actions/checkout@v4
+        with:
+          path: brand
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - name: Название
+      - name: Название и иконка
         run: |
-          grep -rl 'name="app_name"' --include=*.xml . | xargs -r sed -i 's|\(name="app_name"[^>]*>\)[^<]*<|\1MindLauncher<|'
+          python3 - <<'EOF'
+          import glob, os, re, shutil
+          found = 0
+          def label(x):
+              t = x.group(0)
+              if t.startswith("<application") or "category.LAUNCHER" in t:
+                  return re.sub(r'android:label="[^"]*"', 'android:label="MindLauncher"', t)
+              return t
+          for m in glob.glob("**/src/main/AndroidManifest.xml", recursive=True):
+              s = open(m, encoding="utf-8").read()
+              if "category.LAUNCHER" not in s:
+                  continue
+              res = os.path.join(os.path.dirname(m), "res", "drawable-nodpi")
+              os.makedirs(res, exist_ok=True)
+              shutil.copy("brand/icon.png", res + "/mind_icon.png")
+              s = re.sub(r'android:(icon|roundIcon)="[^"]*"', r'android:\1="@drawable/mind_icon"', s)
+              s = re.sub(r'<application\b[^>]*>', label, s)
+              s = re.sub(r'<(activity(?:-alias)?)\b(?:[^>]*/>|[^>]*>.*?</\1>)', label, s, flags=re.S)
+              open(m, "w", encoding="utf-8").write(s)
+              found += 1
+          assert found, "манифест не найден"
+          EOF
       - name: Сборка
         run: |
           chmod +x gradlew
