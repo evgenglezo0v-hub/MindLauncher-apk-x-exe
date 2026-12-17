@@ -11,10 +11,19 @@ jobs:
         run: |
           $zip = Get-ChildItem MindLauncher-Rust*.zip | Where-Object Name -notmatch 'Android' | Select-Object -First 1
           Expand-Archive $zip.FullName -DestinationPath rs
-      - name: Сборка
+          Copy-Item icon.png, icon.ico rs
+      - name: Сборка с иконкой
         working-directory: rs
-        run: cargo build --release
+        run: |
+          Add-Content Cargo.toml "`n[build-dependencies]`nwinresource = `"0.1`""
+          Set-Content build.rs 'fn main() { let mut r = winresource::WindowsResource::new(); r.set_icon("icon.ico"); r.set("ProductName", "MindLauncher"); r.set("FileDescription", "MindLauncher"); r.compile().unwrap(); }'
+          $old = 'Default::default(), Box::new'
+          $new = 'eframe::NativeOptions { viewport: egui::ViewportBuilder::default().with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../icon.png")).unwrap()), ..Default::default() }, Box::new'
+          $code = Get-Content src/main.rs -Raw -Encoding UTF8
+          Set-Content src/main.rs $code.Replace($old, $new) -Encoding UTF8
+          cargo build --release
+          Copy-Item target/release/mindlauncher.exe MindLauncher.exe
       - uses: actions/upload-artifact@v4
         with:
           name: MindLauncher-exe
-          path: rs/target/release/mindlauncher.exe
+          path: rs/MindLauncher.exe
